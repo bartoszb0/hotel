@@ -1,5 +1,6 @@
 package com.bd.hotelapp.user.bootstrap;
 
+import com.bd.hotelapp.user.domain.command.CreateStaffCommand;
 import com.bd.hotelapp.user.domain.entity.UserRole;
 import com.bd.hotelapp.user.repository.UserRepository;
 import com.bd.hotelapp.user.service.UserService;
@@ -42,7 +43,7 @@ public class StaffAccountInitializer implements ApplicationRunner {
                 "No STAFF account exists. Set BOOTSTRAP_STAFF_EMAIL and BOOTSTRAP_STAFF_PASSWORD to create the initial one."
         );
 
-        userService.createStaffAccount(email, password);
+        userService.createStaffAccount(new CreateStaffCommand(email, password));
         log.info("Created initial STAFF account: {}", email);
     }
 }

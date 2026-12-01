@@ -2,6 +2,7 @@ package com.bd.hotelapp.user.service.impl;
 
 import com.bd.hotelapp.guest.domain.entity.Guest;
 import com.bd.hotelapp.guest.util.EmailNormalizer;
+import com.bd.hotelapp.user.domain.command.CreateStaffCommand;
 import com.bd.hotelapp.user.domain.entity.User;
 import com.bd.hotelapp.user.domain.entity.UserRole;
 import com.bd.hotelapp.user.exception.PasswordTooLongException;
@@ -38,8 +39,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User createStaffAccount(String email, String rawPassword) {
-        return createAccount(email, rawPassword, UserRole.STAFF, null);
+    public User createStaffAccount(CreateStaffCommand createStaffCommand) {
+        return createAccount(createStaffCommand.email(), createStaffCommand.password(), UserRole.STAFF, null);
     }
 
     @Override

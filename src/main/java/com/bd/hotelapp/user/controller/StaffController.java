@@ -1,15 +1,16 @@
 package com.bd.hotelapp.user.controller;
 
 import com.bd.hotelapp.common.web.ApiPaths;
+import com.bd.hotelapp.user.domain.command.CreateStaffCommand;
+import com.bd.hotelapp.user.domain.dto.CreateStaffRequest;
 import com.bd.hotelapp.user.domain.dto.UserResponse;
 import com.bd.hotelapp.user.domain.entity.User;
 import com.bd.hotelapp.user.mapper.UserMapper;
 import com.bd.hotelapp.user.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -30,5 +31,15 @@ public class StaffController {
         List<User> users = userService.getStaffAccounts();
         List<UserResponse> userResponses = userMapper.toResponse(users);
         return new ResponseEntity<>(userResponses, HttpStatus.OK);
+    }
+
+    @PostMapping
+    public ResponseEntity<UserResponse> createStaffAccount(
+            @RequestBody @Valid CreateStaffRequest createStaffRequest
+    ) {
+        CreateStaffCommand createStaffCommand = userMapper.toCommand(createStaffRequest);
+        User user = userService.createStaffAccount(createStaffCommand);
+        UserResponse userResponse = userMapper.toResponse(user);
+        return new ResponseEntity<>(userResponse, HttpStatus.CREATED);
     }
 }
