@@ -47,7 +47,7 @@ public class SecurityConfig {
                         )
                         .requestMatchers(V1 + "/reservations/me/**").hasRole("GUEST")
                         .requestMatchers(HttpMethod.GET, V1 + "/reservations", V1 + "/reservations/*").hasRole("STAFF")
-                        .requestMatchers(HttpMethod.POST, V1 + "/reservations/*/cancel").hasAnyRole("GUEST", "STAFF")
+                        .requestMatchers(HttpMethod.POST, V1 + "/reservations/*/cancel").hasRole("STAFF")
 
                         .anyRequest().authenticated()
                 )

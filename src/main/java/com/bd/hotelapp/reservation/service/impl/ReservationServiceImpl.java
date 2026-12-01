@@ -116,6 +116,19 @@ public class ReservationServiceImpl implements ReservationService {
         );
     }
 
+    @Override
+    @Transactional
+    public Reservation cancelMyReservation(UUID userId, UUID reservationId) {
+        Reservation reservation = getMyReservation(userId, reservationId);
+
+        validateNotCancelled(reservation);
+        validateBeforeCheckIn(reservation);
+
+        reservation.cancel();
+
+        return reservationRepository.save(reservation);
+    }
+
     private Reservation placeReservation(Supplier<Guest> guestResolver, UUID roomId, LocalDate checkIn, LocalDate checkOut, Integer guestCount) {
         validateStayDate(checkIn, checkOut);
 
@@ -147,20 +160,31 @@ public class ReservationServiceImpl implements ReservationService {
     public Reservation cancelReservation(UUID id) {
         Reservation reservation = getReservation(id);
 
-        validateCancellability(reservation);
+        validateNotCancelled(reservation);
+        validateBeforeCheckOut(reservation);
 
         reservation.cancel();
 
         return reservationRepository.save(reservation);
     }
 
-    private void validateCancellability(Reservation reservation) {
+    private void validateNotCancelled(Reservation reservation) {
         if (reservation.getStatus() == ReservationStatus.CANCELLED) {
             throw new ReservationAlreadyCancelledException(reservation.getId());
         }
+    }
 
+    // guests can cancel only before the stay starts
+    private void validateBeforeCheckIn(Reservation reservation) {
         if (!LocalDate.now(clock).isBefore(reservation.getCheckIn())) {
-            throw new TooLateForReservationCancelException(reservation.getId());
+            throw new TooLateForReservationCancelException(reservation.getId(), "check-in");
+        }
+    }
+
+    // staff can cancel also during the stay, but not once it has ended (check-out day included)
+    private void validateBeforeCheckOut(Reservation reservation) {
+        if (!LocalDate.now(clock).isBefore(reservation.getCheckOut())) {
+            throw new TooLateForReservationCancelException(reservation.getId(), "check-out");
         }
     }
 

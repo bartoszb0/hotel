@@ -24,5 +24,7 @@ public interface ReservationService {
 
     Reservation createMyReservation(CreateMyReservationCommand createMyReservationCommand);
 
+    Reservation cancelMyReservation(UUID userId, UUID reservationId);
+
     Reservation cancelReservation(UUID id);
 }

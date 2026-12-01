@@ -84,6 +84,16 @@ public class ReservationController {
         return new ResponseEntity<>(reservationResponse, HttpStatus.CREATED);
     }
 
+    @PostMapping("/me/{reservationId}/cancel")
+    public ResponseEntity<ReservationResponse> cancelMyReservation(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID reservationId
+    ) {
+        Reservation reservation = reservationService.cancelMyReservation(UUID.fromString(jwt.getSubject()), reservationId);
+        ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
+        return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
+    }
+
     @PostMapping("/{reservationId}/cancel")
     public ResponseEntity<ReservationResponse> cancelReservation(@PathVariable UUID reservationId) {
         Reservation reservation = reservationService.cancelReservation(reservationId);

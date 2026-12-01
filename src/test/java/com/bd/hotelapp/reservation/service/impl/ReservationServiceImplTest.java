@@ -38,6 +38,8 @@ class ReservationServiceImplTest {
     private static final ZoneId ZONE = ZoneId.of("Europe/Warsaw");
     private static final UUID ROOM_ID = UUID.randomUUID();
     private static final UUID RESERVATION_ID = UUID.randomUUID();
+    private static final UUID USER_ID = UUID.randomUUID();
+    private static final UUID GUEST_ID = UUID.randomUUID();
 
     @Mock
     private ReservationRepository reservationRepository;
@@ -163,12 +165,70 @@ class ReservationServiceImplTest {
         verifyNothingCreated();
     }
 
-    // cancelReservation
+    // =====================================================================
+    // cancelMyReservation (GUEST) – own reservation, only before check-in
+    // =====================================================================
 
     @Test
-    void shouldCancelReservationDayBeforeCheckIn() {
-        Reservation reservation = reservation(TODAY.plusDays(1), TODAY.plusDays(3));
+    void guestShouldCancelOwnReservationDayBeforeCheckIn() {
+        Reservation reservation = stubGuestOwnedReservation(TODAY.plusDays(1), TODAY.plusDays(3));
+        when(reservationRepository.save(any(Reservation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Reservation result = reservationService.cancelMyReservation(USER_ID, RESERVATION_ID);
+
+        assertThat(result.getStatus()).isEqualTo(ReservationStatus.CANCELLED);
+    }
+
+    @Test
+    void guestShouldNotCancelOnCheckInDay() {
+        Reservation reservation = stubGuestOwnedReservation(TODAY, TODAY.plusDays(2));
+
+        assertThatThrownBy(() -> reservationService.cancelMyReservation(USER_ID, RESERVATION_ID))
+                .isInstanceOf(TooLateForReservationCancelException.class);
+
+        assertNotCancelled(reservation);
+    }
+
+    @Test
+    void guestShouldNotCancelDuringStay() {
+        Reservation reservation = stubGuestOwnedReservation(TODAY.minusDays(2), TODAY.plusDays(1));
+
+        assertThatThrownBy(() -> reservationService.cancelMyReservation(USER_ID, RESERVATION_ID))
+                .isInstanceOf(TooLateForReservationCancelException.class);
+
+        assertNotCancelled(reservation);
+    }
+
+    @Test
+    void guestShouldGetNotFoundForSomeoneElsesReservation() {
+        Reservation reservation = reservation(TODAY.plusDays(5), TODAY.plusDays(7));
+        when(userService.getGuestId(USER_ID)).thenReturn(UUID.randomUUID());
         when(reservationRepository.findById(RESERVATION_ID)).thenReturn(Optional.of(reservation));
+
+        assertThatThrownBy(() -> reservationService.cancelMyReservation(USER_ID, RESERVATION_ID))
+                .isInstanceOf(ReservationNotFoundException.class);
+
+        assertNotCancelled(reservation);
+    }
+
+    @Test
+    void guestShouldNotCancelAlreadyCancelledReservation() {
+        Reservation reservation = stubGuestOwnedReservation(TODAY.plusDays(5), TODAY.plusDays(7));
+        reservation.cancel();
+
+        assertThatThrownBy(() -> reservationService.cancelMyReservation(USER_ID, RESERVATION_ID))
+                .isInstanceOf(ReservationAlreadyCancelledException.class);
+
+        verify(reservationRepository, never()).save(any());
+    }
+
+    // =====================================================================
+    // cancelReservation (STAFF) – any reservation, only before check-out
+    // =====================================================================
+
+    @Test
+    void staffShouldCancelOnCheckInDay() {
+        stubReservation(TODAY, TODAY.plusDays(2));
         when(reservationRepository.save(any(Reservation.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Reservation result = reservationService.cancelReservation(RESERVATION_ID);
@@ -177,31 +237,39 @@ class ReservationServiceImplTest {
     }
 
     @Test
-    void shouldRejectCancellationOnCheckInDay() {
-        Reservation reservation = reservation(TODAY, TODAY.plusDays(2));
-        when(reservationRepository.findById(RESERVATION_ID)).thenReturn(Optional.of(reservation));
+    void staffShouldCancelDuringStay() {
+        stubReservation(TODAY.minusDays(2), TODAY.plusDays(1));
+        when(reservationRepository.save(any(Reservation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Reservation result = reservationService.cancelReservation(RESERVATION_ID);
+
+        assertThat(result.getStatus()).isEqualTo(ReservationStatus.CANCELLED);
+    }
+
+    @Test
+    void staffShouldNotCancelOnCheckOutDay() {
+        Reservation reservation = stubReservation(TODAY.minusDays(2), TODAY);
 
         assertThatThrownBy(() -> reservationService.cancelReservation(RESERVATION_ID))
                 .isInstanceOf(TooLateForReservationCancelException.class);
 
-        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
-        verify(reservationRepository, never()).save(any());
+        assertNotCancelled(reservation);
     }
 
     @Test
-    void shouldRejectCancellationAfterCheckIn() {
-        Reservation reservation = reservation(TODAY.minusDays(2), TODAY.plusDays(1));
-        when(reservationRepository.findById(RESERVATION_ID)).thenReturn(Optional.of(reservation));
+    void staffShouldNotCancelAfterStayEnded() {
+        Reservation reservation = stubReservation(TODAY.minusDays(5), TODAY.minusDays(2));
 
         assertThatThrownBy(() -> reservationService.cancelReservation(RESERVATION_ID))
                 .isInstanceOf(TooLateForReservationCancelException.class);
+
+        assertNotCancelled(reservation);
     }
 
     @Test
-    void shouldRejectCancellingAlreadyCancelledReservation() {
-        Reservation reservation = reservation(TODAY.plusDays(5), TODAY.plusDays(7));
+    void staffShouldNotCancelAlreadyCancelledReservation() {
+        Reservation reservation = stubReservation(TODAY.plusDays(5), TODAY.plusDays(7));
         reservation.cancel();
-        when(reservationRepository.findById(RESERVATION_ID)).thenReturn(Optional.of(reservation));
 
         assertThatThrownBy(() -> reservationService.cancelReservation(RESERVATION_ID))
                 .isInstanceOf(ReservationAlreadyCancelledException.class);
@@ -210,7 +278,7 @@ class ReservationServiceImplTest {
     }
 
     @Test
-    void shouldThrowWhenCancellingNonExistingReservation() {
+    void staffShouldGetNotFoundForNonExistingReservation() {
         when(reservationRepository.findById(RESERVATION_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> reservationService.cancelReservation(RESERVATION_ID))
@@ -227,7 +295,25 @@ class ReservationServiceImplTest {
     }
 
     private Guest guest() {
-        return new Guest("Jan", "Kowalski", "jan@example.com");
+        Guest guest = new Guest("Jan", "Kowalski", "jan@example.com");
+        ReflectionTestUtils.setField(guest, "id", GUEST_ID);
+        return guest;
+    }
+
+    private Reservation stubReservation(LocalDate checkIn, LocalDate checkOut) {
+        Reservation reservation = reservation(checkIn, checkOut);
+        when(reservationRepository.findById(RESERVATION_ID)).thenReturn(Optional.of(reservation));
+        return reservation;
+    }
+
+    private Reservation stubGuestOwnedReservation(LocalDate checkIn, LocalDate checkOut) {
+        when(userService.getGuestId(USER_ID)).thenReturn(GUEST_ID);
+        return stubReservation(checkIn, checkOut);
+    }
+
+    private void assertNotCancelled(Reservation reservation) {
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
+        verify(reservationRepository, never()).save(any());
     }
 
     private Reservation reservation(LocalDate checkIn, LocalDate checkOut) {
