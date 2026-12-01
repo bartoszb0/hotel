@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -42,6 +43,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public User getUserByEmail(String email) {
         String normalizedEmail = EmailNormalizer.normalize(email);
         return userRepository.findByEmail(normalizedEmail)
@@ -49,12 +51,19 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public UUID getGuestId(UUID userId) {
         User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
 
         if (user.getGuest() == null) throw new IllegalStateException("User has no guest profile.");
 
         return user.getGuest().getId();
+    }
+
+    @Override
+    @Transactional
+    public List<User> getStaffAccounts() {
+        return userRepository.findByRole(UserRole.STAFF);
     }
 
 
