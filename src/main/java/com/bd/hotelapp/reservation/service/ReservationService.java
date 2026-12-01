@@ -2,6 +2,7 @@ package com.bd.hotelapp.reservation.service;
 
 import com.bd.hotelapp.reservation.domain.command.CreateMyReservationCommand;
 import com.bd.hotelapp.reservation.domain.command.CreateReservationCommand;
+import com.bd.hotelapp.reservation.domain.command.ReservationLookupCommand;
 import com.bd.hotelapp.reservation.domain.entity.Reservation;
 
 import java.util.List;
@@ -18,6 +19,8 @@ public interface ReservationService {
     Reservation getMyReservation(UUID userId, UUID reservationId);
 
     List<Reservation> getAllReservations();
+
+    Reservation lookupReservation(ReservationLookupCommand reservationLookupCommand);
 
     Reservation createMyReservation(CreateMyReservationCommand createMyReservationCommand);
 

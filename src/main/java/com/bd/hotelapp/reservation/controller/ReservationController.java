@@ -3,8 +3,10 @@ package com.bd.hotelapp.reservation.controller;
 import com.bd.hotelapp.common.web.ApiPaths;
 import com.bd.hotelapp.reservation.domain.command.CreateMyReservationCommand;
 import com.bd.hotelapp.reservation.domain.command.CreateReservationCommand;
+import com.bd.hotelapp.reservation.domain.command.ReservationLookupCommand;
 import com.bd.hotelapp.reservation.domain.dto.CreateMyReservationRequest;
 import com.bd.hotelapp.reservation.domain.dto.CreateReservationRequest;
+import com.bd.hotelapp.reservation.domain.dto.ReservationLookupRequest;
 import com.bd.hotelapp.reservation.domain.dto.ReservationResponse;
 import com.bd.hotelapp.reservation.domain.entity.Reservation;
 import com.bd.hotelapp.reservation.mapper.ReservationMapper;
@@ -94,5 +96,15 @@ public class ReservationController {
         List<Reservation> reservations = reservationService.getAllReservations();
         List<ReservationResponse> reservationResponses = reservationMapper.toResponse(reservations);
         return new ResponseEntity<>(reservationResponses, HttpStatus.OK);
+    }
+
+    @PostMapping("/lookup")
+    public ResponseEntity<ReservationResponse> lookupReservation(
+            @RequestBody @Valid ReservationLookupRequest reservationLookupRequest
+    ) {
+        ReservationLookupCommand reservationLookupCommand = reservationMapper.toCommand(reservationLookupRequest);
+        Reservation reservation = reservationService.lookupReservation(reservationLookupCommand);
+        ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
+        return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
     }
 }

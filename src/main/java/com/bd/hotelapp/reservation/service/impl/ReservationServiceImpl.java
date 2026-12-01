@@ -2,8 +2,10 @@ package com.bd.hotelapp.reservation.service.impl;
 
 import com.bd.hotelapp.guest.domain.entity.Guest;
 import com.bd.hotelapp.guest.service.GuestService;
+import com.bd.hotelapp.guest.util.EmailNormalizer;
 import com.bd.hotelapp.reservation.domain.command.CreateMyReservationCommand;
 import com.bd.hotelapp.reservation.domain.command.CreateReservationCommand;
+import com.bd.hotelapp.reservation.domain.command.ReservationLookupCommand;
 import com.bd.hotelapp.reservation.domain.entity.Reservation;
 import com.bd.hotelapp.reservation.domain.entity.ReservationStatus;
 import com.bd.hotelapp.reservation.exception.*;
@@ -86,6 +88,20 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public List<Reservation> getAllReservations() {
         return reservationRepository.findAll();
+    }
+
+    @Override
+    public Reservation lookupReservation(ReservationLookupCommand reservationLookupCommand) {
+        String email = EmailNormalizer.normalize(reservationLookupCommand.email());
+        UUID reservationId = reservationLookupCommand.reservationId();
+
+        Reservation reservation = getReservation(reservationId);
+
+        if (!reservation.getGuest().getEmail().equals(email)) {
+            throw new ReservationNotFoundException(reservationId);
+        }
+
+        return reservation;
     }
 
     @Override

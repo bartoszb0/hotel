@@ -38,6 +38,7 @@ public class SecurityConfig {
                         .requestMatchers(V1 + "/room-types/**", V1 + "/rooms/**").hasRole("STAFF")
 
                         // reservations
+                        .requestMatchers(HttpMethod.POST, V1 + "/reservations/lookup").anonymous()
                         .requestMatchers(HttpMethod.POST, V1 + "/reservations").access(
                                 AuthorizationManagers.anyOf(
                                         AuthenticatedAuthorizationManager.anonymous(),
