@@ -18,4 +18,6 @@ public interface UserService {
     UUID getGuestId(UUID userId);
 
     List<User> getStaffAccounts();
+
+    void deleteStaffAccount(UUID currentUserId, UUID staffId);
 }

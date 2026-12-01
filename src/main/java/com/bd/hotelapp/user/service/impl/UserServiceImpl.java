@@ -5,6 +5,7 @@ import com.bd.hotelapp.guest.util.EmailNormalizer;
 import com.bd.hotelapp.user.domain.command.CreateStaffCommand;
 import com.bd.hotelapp.user.domain.entity.User;
 import com.bd.hotelapp.user.domain.entity.UserRole;
+import com.bd.hotelapp.user.exception.CannotDeleteOwnAccountException;
 import com.bd.hotelapp.user.exception.PasswordTooLongException;
 import com.bd.hotelapp.user.exception.UserNotFoundException;
 import com.bd.hotelapp.user.exception.UserWithEmailAlreadyExistsException;
@@ -65,6 +66,22 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public List<User> getStaffAccounts() {
         return userRepository.findByRole(UserRole.STAFF);
+    }
+
+    @Override
+    @Transactional
+    public void deleteStaffAccount(UUID currentUserId, UUID staffId) {
+        if (currentUserId.equals(staffId)) {
+            throw new CannotDeleteOwnAccountException();
+        }
+
+        User user = userRepository.findById(staffId).orElseThrow(() -> new UserNotFoundException(staffId));
+
+        if (user.getRole() != UserRole.STAFF) {
+            throw new UserNotFoundException(staffId);
+        }
+
+        userRepository.delete(user);
     }
 
 
