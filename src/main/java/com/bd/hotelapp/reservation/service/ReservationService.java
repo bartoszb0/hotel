@@ -10,21 +10,27 @@ import java.util.UUID;
 
 public interface ReservationService {
 
+    // create
+
     Reservation createReservation(CreateReservationCommand createReservationCommand);
 
+    Reservation createMyReservation(CreateMyReservationCommand createMyReservationCommand);
+
+    // read
+
+    List<Reservation> getAllReservations();
+
     Reservation getReservation(UUID id);
+
+    Reservation lookupReservation(ReservationLookupCommand reservationLookupCommand);
 
     List<Reservation> getMyReservations(UUID userId);
 
     Reservation getMyReservation(UUID userId, UUID reservationId);
 
-    List<Reservation> getAllReservations();
-
-    Reservation lookupReservation(ReservationLookupCommand reservationLookupCommand);
-
-    Reservation createMyReservation(CreateMyReservationCommand createMyReservationCommand);
-
-    Reservation cancelMyReservation(UUID userId, UUID reservationId);
+    // cancel
 
     Reservation cancelReservation(UUID id);
+
+    Reservation cancelMyReservation(UUID userId, UUID reservationId);
 }

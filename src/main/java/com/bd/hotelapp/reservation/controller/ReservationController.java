@@ -33,6 +33,8 @@ public class ReservationController {
         this.reservationService = reservationService;
     }
 
+    // create
+
     @PostMapping
     public ResponseEntity<ReservationResponse> createReservation(
             @RequestBody @Valid CreateReservationRequest createReservationRequest
@@ -43,6 +45,27 @@ public class ReservationController {
         return new ResponseEntity<>(reservationResponse, HttpStatus.CREATED);
     }
 
+    @PostMapping("/me")
+    public ResponseEntity<ReservationResponse> createMyReservation(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody @Valid CreateMyReservationRequest createMyReservationRequest
+    ) {
+        UUID userId = UUID.fromString(jwt.getSubject());
+        CreateMyReservationCommand createMyReservationCommand = reservationMapper.toCommand(createMyReservationRequest, userId);
+        Reservation reservation = reservationService.createMyReservation(createMyReservationCommand);
+        ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
+        return new ResponseEntity<>(reservationResponse, HttpStatus.CREATED);
+    }
+
+    // read
+
+    @GetMapping
+    public ResponseEntity<List<ReservationResponse>> getAllReservations() {
+        List<Reservation> reservations = reservationService.getAllReservations();
+        List<ReservationResponse> reservationResponses = reservationMapper.toResponse(reservations);
+        return new ResponseEntity<>(reservationResponses, HttpStatus.OK);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ReservationResponse> getReservation(@PathVariable UUID id) {
         Reservation reservation = reservationService.getReservation(id);
@@ -50,9 +73,20 @@ public class ReservationController {
         return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
     }
 
+    @PostMapping("/lookup")
+    public ResponseEntity<ReservationResponse> lookupReservation(
+            @RequestBody @Valid ReservationLookupRequest reservationLookupRequest
+    ) {
+        ReservationLookupCommand reservationLookupCommand = reservationMapper.toCommand(reservationLookupRequest);
+        Reservation reservation = reservationService.lookupReservation(reservationLookupCommand);
+        ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
+        return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
+    }
+
     @GetMapping("/me")
     public ResponseEntity<List<ReservationResponse>> getMyReservations(@AuthenticationPrincipal Jwt jwt) {
-        List<Reservation> reservations = reservationService.getMyReservations(UUID.fromString(jwt.getSubject()));
+        UUID userId = UUID.fromString(jwt.getSubject());
+        List<Reservation> reservations = reservationService.getMyReservations(userId);
         List<ReservationResponse> reservationResponses = reservationMapper.toResponse(reservations);
         return new ResponseEntity<>(reservationResponses, HttpStatus.OK);
     }
@@ -62,37 +96,13 @@ public class ReservationController {
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID reservationId
     ) {
-        Reservation reservation = reservationService.getMyReservation(
-                UUID.fromString(jwt.getSubject()),
-                reservationId
-        );
+        UUID userId = UUID.fromString(jwt.getSubject());
+        Reservation reservation = reservationService.getMyReservation(userId, reservationId);
         ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
         return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
     }
 
-    @PostMapping("/me")
-    public ResponseEntity<ReservationResponse> createMyReservation(
-            @AuthenticationPrincipal Jwt jwt,
-            @RequestBody @Valid CreateMyReservationRequest createMyReservationRequest
-    ) {
-        CreateMyReservationCommand createMyReservationCommand = reservationMapper.toCommand(
-                createMyReservationRequest,
-                UUID.fromString(jwt.getSubject())
-        );
-        Reservation reservation = reservationService.createMyReservation(createMyReservationCommand);
-        ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
-        return new ResponseEntity<>(reservationResponse, HttpStatus.CREATED);
-    }
-
-    @PostMapping("/me/{reservationId}/cancel")
-    public ResponseEntity<ReservationResponse> cancelMyReservation(
-            @AuthenticationPrincipal Jwt jwt,
-            @PathVariable UUID reservationId
-    ) {
-        Reservation reservation = reservationService.cancelMyReservation(UUID.fromString(jwt.getSubject()), reservationId);
-        ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
-        return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
-    }
+    // cancel
 
     @PostMapping("/{reservationId}/cancel")
     public ResponseEntity<ReservationResponse> cancelReservation(@PathVariable UUID reservationId) {
@@ -101,19 +111,13 @@ public class ReservationController {
         return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
     }
 
-    @GetMapping()
-    public ResponseEntity<List<ReservationResponse>> getAllReservations() {
-        List<Reservation> reservations = reservationService.getAllReservations();
-        List<ReservationResponse> reservationResponses = reservationMapper.toResponse(reservations);
-        return new ResponseEntity<>(reservationResponses, HttpStatus.OK);
-    }
-
-    @PostMapping("/lookup")
-    public ResponseEntity<ReservationResponse> lookupReservation(
-            @RequestBody @Valid ReservationLookupRequest reservationLookupRequest
+    @PostMapping("/me/{reservationId}/cancel")
+    public ResponseEntity<ReservationResponse> cancelMyReservation(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID reservationId
     ) {
-        ReservationLookupCommand reservationLookupCommand = reservationMapper.toCommand(reservationLookupRequest);
-        Reservation reservation = reservationService.lookupReservation(reservationLookupCommand);
+        UUID userId = UUID.fromString(jwt.getSubject());
+        Reservation reservation = reservationService.cancelMyReservation(userId, reservationId);
         ReservationResponse reservationResponse = reservationMapper.toResponse(reservation);
         return new ResponseEntity<>(reservationResponse, HttpStatus.OK);
     }
