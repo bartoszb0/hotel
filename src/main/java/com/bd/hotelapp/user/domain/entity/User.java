@@ -56,4 +56,8 @@ public class User {
     public Guest getGuest() {
         return guest;
     }
+
+    public void changePasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }

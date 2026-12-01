@@ -1,6 +1,7 @@
 package com.bd.hotelapp.user.service;
 
 import com.bd.hotelapp.guest.domain.entity.Guest;
+import com.bd.hotelapp.user.domain.command.ChangePasswordCommand;
 import com.bd.hotelapp.user.domain.command.CreateStaffCommand;
 import com.bd.hotelapp.user.domain.entity.User;
 
@@ -20,4 +21,6 @@ public interface UserService {
     List<User> getStaffAccounts();
 
     void deleteStaffAccount(UUID currentUserId, UUID staffId);
+
+    void changePassword(ChangePasswordCommand changePasswordCommand);
 }

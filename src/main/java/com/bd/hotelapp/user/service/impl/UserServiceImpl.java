@@ -2,13 +2,11 @@ package com.bd.hotelapp.user.service.impl;
 
 import com.bd.hotelapp.guest.domain.entity.Guest;
 import com.bd.hotelapp.guest.util.EmailNormalizer;
+import com.bd.hotelapp.user.domain.command.ChangePasswordCommand;
 import com.bd.hotelapp.user.domain.command.CreateStaffCommand;
 import com.bd.hotelapp.user.domain.entity.User;
 import com.bd.hotelapp.user.domain.entity.UserRole;
-import com.bd.hotelapp.user.exception.CannotDeleteOwnAccountException;
-import com.bd.hotelapp.user.exception.PasswordTooLongException;
-import com.bd.hotelapp.user.exception.UserNotFoundException;
-import com.bd.hotelapp.user.exception.UserWithEmailAlreadyExistsException;
+import com.bd.hotelapp.user.exception.*;
 import com.bd.hotelapp.user.repository.UserRepository;
 import com.bd.hotelapp.user.service.UserService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -82,6 +80,28 @@ public class UserServiceImpl implements UserService {
         }
 
         userRepository.delete(user);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(ChangePasswordCommand changePasswordCommand) {
+        UUID userId = changePasswordCommand.userId();
+
+        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
+
+        if (!passwordEncoder.matches(changePasswordCommand.currentPassword(), user.getPasswordHash())) {
+            throw new InvalidCurrentPasswordException();
+        }
+
+        validatePasswordLength(changePasswordCommand.newPassword());
+
+        if (passwordEncoder.matches(changePasswordCommand.newPassword(), user.getPasswordHash())) {
+            throw new NewPasswordSameAsCurrentException();
+        }
+
+        user.changePasswordHash(passwordEncoder.encode(changePasswordCommand.newPassword()));
+
+        userRepository.save(user);
     }
 
 
